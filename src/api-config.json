@@ -1,374 +1,115 @@
 {
-    "version": "1.0",
-    "basePath": "/api",
-    "apis": [
+  "version": "1.0",
+  "basePath": "/api",
+  "apis": [
+    {
+      "id": "create-permission",
+      "endpoint": "/permissions",
+      "method": "POST",
+      "type": "CRUD",
+      "operation": "CREATE",
+      "table": "um_permissions",
+      "columns": ["name", "um_roles_id"],
+      "requiredPermission": "permissions:create",
+      "validation": {
+        "name": "required|string|min:1|max:45",
+        "um_roles_id": "required|number"
+      }
+    },
+    {
+      "id": "create-role",
+      "endpoint": "/roles",
+      "method": "POST",
+      "type": "CRUD",
+      "operation": "CREATE",
+      "table": "um_roles",
+      "columns": ["name", "description"],
+      "requiredPermission": "roles:create",
+      "validation": {
+        "name": "required|string|min:1|max:50"
+      }
+    },
+    {
+      "id": "create-policy",
+      "endpoint": "/policies",
+      "method": "POST",
+      "type": "CRUD",
+      "operation": "CREATE",
+      "table": "um_policies",
+      "columns": ["name", "effect", "conditions"],
+      "requiredPermission": "policies:create",
+      "validation": {
+        "name": "required|string|min:1|max:45",
+        "effect": "required|number"
+      }
+    },
+    {
+      "id": "assign-role-to-user",
+      "endpoint": "/user-roles",
+      "method": "POST",
+      "type": "CRUD",
+      "operation": "CREATE",
+      "table": "um_user_roles",
+      "columns": ["user_id", "role_id", "um_policies_id"],
+      "requiredPermission": "user-roles:assign",
+      "validation": {
+        "user_id": "required|number",
+        "role_id": "required|number"
+      }
+    },
+    {
+      "id": "unassign-role-from-user",
+      "endpoint": "/user-roles/:id",
+      "method": "DELETE",
+      "type": "CRUD",
+      "operation": "DELETE",
+      "table": "um_user_roles",
+      "requiredPermission": "user-roles:unassign"
+    },
+    {
+      "id": "get-permissions-by-role",
+      "endpoint": "/permissions",
+      "method": "GET",
+      "type": "CRUD",
+      "operation": "READ",
+      "table": "um_permissions",
+      "columns": ["id", "name", "um_roles_id"],
+      "filters": ["um_roles_id"],
+      "pagination": true,
+      "requiredPermission": "permissions:read"
+    },
+    {
+      "id": "get-all-roles",
+      "endpoint": "/roles",
+      "method": "GET",
+      "type": "CRUD",
+      "operation": "READ",
+      "table": "um_roles",
+      "columns": ["id", "name", "description", "created_at", "updated_at"],
+      "pagination": true,
+      "requiredPermission": "roles:read"
+    },
+    {
+      "id": "get-user-roles",
+      "endpoint": "/user-roles",
+      "method": "GET",
+      "type": "CRUD",
+      "operation": "READ",
+      "table": "um_user_roles",
+      "columns": ["um_user_roles.id", "um_user_roles.user_id", "um_user_roles.role_id", "um_roles.name", "um_user_roles.um_policies_id", "um_user_roles.assigned_at"],
+      "filters": ["user_id"],
+      "filterConfig": {
+        "user_id": "="
+      },
+      "joins": [
         {
-            "id": "create-user",
-            "name": "Create User",
-            "description": "Create a new user in the system",
-            "endpoint": "/user",
-            "method": "POST",
-            "permission": "user.create",
-            "type": "CRUD",
-            "operation": "CREATE",
-            "table": "um_users",
-            "hooks": {
-                "before": [
-                    "hashPassword"
-                ]
-            },
-            "columns": [
-                "name",
-                "email",
-                "password"
-            ],
-            "validation": {
-                "name": "required|string|min:1|max:255",
-                "email": "required|email|max:255",
-                "password": "required|string|min:6|max:255"
-            }
-        },
-        {
-            "id": "get-user",
-            "name": "Get User",
-            "description": "Retrieve a specific user by ID",
-            "endpoint": "/user/:id",
-            "method": "GET",
-            "permission": "user.read",
-            "type": "CRUD",
-            "operation": "READ",
-            "table": "um_users",
-            "customQuery": "SELECT * FROM um_users WHERE id = ?",
-            "columns": [
-                "*"
-            ],
-            "filters": [
-                "email",
-                "is_active"
-            ],
-            "pagination": true
-        },
-        {
-            "id": "get-user-details",
-            "name": "Get User Details",
-            "description": "Retrieve detailed information about a specific user",
-            "endpoint": "/me",
-            "method": "GET",
-            "permission": "user.read",
-            "type": "CRUD",
-            "operation": "READ",
-            "table": "um_users",
-            "filters": [
-                "id"
-            ],
-            "filterConfig": {
-                "id": {
-                    "operator": "<"
-                }
-            },
-            "columns": [
-                "*"
-            ],
-            "pagination": false
-        },
-        {
-            "id": "update-user",
-            "name": "Update User",
-            "description": "Update an existing user's information",
-            "endpoint": "/user/:id",
-            "method": "PUT",
-            "permission": "user.update",
-            "type": "CRUD",
-            "operation": "UPDATE",
-            "table": "um_users",
-            "middlewares": [
-                "validateUserUpdate"
-            ],
-            "columns": [
-                "name",
-                "email",
-                "attrs",
-                "is_active"
-            ],
-            "params": [
-                {
-                    "name": "id",
-                    "source": "params"
-                }
-            ],
-            "validation": {
-                "name": "string|max:255",
-                "email": "email|max:255",
-                "is_active": "boolean"
-            }
-        },
-        {
-            "id": "delete-user",
-            "name": "Delete User",
-            "description": "Delete an existing user from the system",
-            "endpoint": "/user/delete/:id",
-            "method": "DELETE",
-            "type": "CRUD",
-            "operation": "DELETE",
-            "table": "um_users"
-        },
-        {
-            "id": "create-role",
-            "name": "Create Role",
-            "description": "Create a new role in the system",
-            "endpoint": "role",
-            "method": "POST",
-            "type": "CRUD",
-            "operation": "CREATE",
-            "table": "um_roles",
-            "columns": [
-                "name",
-                "description"
-            ],
-            "validation": {
-                "name": "required|string|max:50",
-                "description": "string"
-            }
-        },
-        {
-            "id": "update-role",
-            "name": "Update Role",
-            "description": "Update an existing role",
-            "endpoint": "/role/:id",
-            "method": "PUT",
-            "type": "CRUD",
-            "operation": "UPDATE",
-            "table": "um_roles",
-            "params": [
-                {
-                    "name": "id",
-                    "source": "params"
-                }
-            ],
-            "columns": [
-                "name",
-                "description"
-            ],
-            "validation": {
-                "name": "string|max:50",
-                "description": "string"
-            }
-        },
-        {
-            "id": "delete-role",
-            "name": "Delete Role",
-            "description": "Delete an existing role",
-            "endpoint": "/role/:id",
-            "method": "DELETE",
-            "type": "CRUD",
-            "operation": "DELETE",
-            "table": "um_roles"
-        },
-        {
-            "id": "create-permission",
-            "name": "Create Permission",
-            "description": "Create a new permission in the system",
-            "endpoint": "/permissions",
-            "method": "POST",
-            "type": "CRUD",
-            "operation": "CREATE",
-            "table": "um_permissions",
-            "columns": [
-                "name",
-                "um_roles_id"
-            ],
-            "validation": {
-                "name": "required|string|max:45",
-                "um_roles_id": "number"
-            }
-        },
-        {
-            "id": "create-order",
-            "name": "Create Order (Transactional)",
-            "endpoint": "/orders",
-            "method": "POST",
-            "permission": "order.create",
-            "type": "TRANSACTION",
-            "steps": [
-                {
-                    "type": "CRUD",
-                    "operation": "CREATE",
-                    "table": "orders",
-                    "columns": [
-                        "user_id",
-                        "total"
-                    ],
-                    "saveAs": "order"
-                },
-                {
-                    "type": "CRUD",
-                    "operation": "CREATE",
-                    "table": "order_items",
-                    "columns": [
-                        "order_id",
-                        "product_id",
-                        "qty"
-                    ],
-                    "map": {
-                        "order_id": "$order.id"
-                    }
-                },
-                {
-                    "type": "FUNCTION",
-                    "handler": "updateInventory"
-                }
-            ]
-        },
-        {
-            "id": "custom-report",
-            "name": "Monthly Sales Report",
-            "endpoint": "/reports/monthly",
-            "method": "GET",
-            "permission": "report.view",
-            "type": "FUNCTION",
-            "handler": "monthlySalesReport"
-        },
-        {
-            "id": "get-orders-full",
-            "endpoint": "/users-with-roles",
-            "method": "GET",
-            "type": "CRUD",
-            "operation": "READ",
-            "table": "um_users",
-            "columns": [
-                "um_users.*",
-                "um_user_roles.role_id"
-            ],
-            "joins": [
-                {
-                    "type": "INNER",
-                    "table": "um_user_roles",
-                    "condition": "um_users.id = um_user_roles.user_id"
-                }
-            ],
-            "filters": [
-                "email",
-                "name"
-            ],
-            "pagination": false
-        },
-        {
-            "id": "get-discount",
-            "name": "Get Discount (Stored Function)",
-            "endpoint": "/discount",
-            "method": "POST",
-            "type": "CALL_FUNCTION",
-            "function": "get_discount",
-            "params": [
-                {
-                    "name": "user_id",
-                    "source": "body"
-                },
-                {
-                    "name": "amount",
-                    "source": "body"
-                },
-                {
-                    "name": "promo",
-                    "source": "body"
-                }
-            ],
-            "validation": {
-                "user_id": "required|number",
-                "amount": "required|number"
-            }
-        },
-        {
-            "id": "transfer-funds",
-            "name": "Transfer Funds (Stored Procedure)",
-            "endpoint": "/transfer",
-            "method": "POST",
-            "type": "CALL_PROCEDURE",
-            "procedure": "transfer_funds",
-            "params": [
-                {
-                    "name": "from_account",
-                    "source": "body"
-                },
-                {
-                    "name": "to_account",
-                    "source": "body"
-                },
-                {
-                    "name": "amount",
-                    "source": "body"
-                },
-                {
-                    "name": "currency",
-                    "source": "static",
-                    "value": "INR"
-                }
-            ],
-            "validation": {
-                "from_account": "required|number",
-                "to_account": "required|number",
-                "amount": "required|number"
-            }
-        },
-        {
-            "id": "update-permission",
-            "name": "Update Permission",
-            "description": "Update an existing permission",
-            "endpoint": "/permissions/:id",
-            "method": "PUT",
-            "permission": "permission.update",
-            "type": "CRUD",
-            "operation": "UPDATE",
-            "table": "um_permissions",
-            "params": [
-                {
-                    "name": "id",
-                    "source": "params"
-                }
-            ],
-            "columns": [
-                "name",
-                "um_roles_id"
-            ],
-            "validation": {
-                "name": "string|max:45",
-                "um_roles_id": "number"
-            }
-        },
-        {
-            "id": "delete-permission",
-            "name": "Delete Permission",
-            "description": "Delete an existing permission",
-            "endpoint": "/permissions/:id",
-            "method": "DELETE",
-            "permission": "permission.delete",
-            "type": "CRUD",
-            "operation": "DELETE",
-            "table": "um_permissions",
-            "params": [
-                {
-                    "name": "id",
-                    "source": "params"
-                }
-            ]
-        },
-        {
-            "id": "user-stats",
-            "name": "User Statistics (Stored Procedure with URL param)",
-            "endpoint": "/users/:id/stats",
-            "method": "GET",
-            "type": "CALL_PROCEDURE",
-            "procedure": "get_user_stats",
-            "params": [
-                {
-                    "name": "id",
-                    "source": "params"
-                },
-                {
-                    "name": "period",
-                    "source": "query"
-                }
-            ]
+          "type": "INNER",
+          "table": "um_roles",
+          "condition": "um_user_roles.role_id = um_roles.id"
         }
-    ]
+      ],
+      "pagination": true,
+      "requiredPermission": "user-roles:read"
+    }
+  ]
 }

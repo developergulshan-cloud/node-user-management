@@ -1,4 +1,4 @@
-import express, { Application, Request, Response } from 'express';
+import express, { Application, Request, Response, NextFunction } from 'express';
 import session from 'express-session';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -12,6 +12,7 @@ import dabApi from 'dynamic-api-builder-js';
 import { DabConfig, DabRouterOptions } from 'dynamic-api-builder-js';
 import cookieParser from 'cookie-parser';
 import { SessionConfig } from './types/user';
+import { isAuthenticated } from './middleware/auth';
 // const dabAPI = require('dynamic-api-builder-js');
 const mysqlapis = require('./api-config.json');
 
@@ -101,6 +102,42 @@ export class AppServer {
     };
 
     const mysqlApiConfig = dabApi(mysqlconfig).router;
+    const permissionApis = mysqlapis.apis as Array<{
+      endpoint: string;
+      method: string;
+      requiredPermission?: string;
+    }>;
+
+    // DAB doesn't interpret authorization metadata in JSON, so enforce it in
+    // Express before requests reach the generated router.
+    this.app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+      const matchingApi = permissionApis.find((api) => {
+        if (api.method !== req.method || !api.requiredPermission) return false;
+        const routePattern = new RegExp(`^${api.endpoint.replace(/:[^/]+/g, '[^/]+')}/?$`);
+        return routePattern.test(req.path);
+      });
+      if (!matchingApi?.requiredPermission) return next();
+
+      isAuthenticated(req, res, () => {
+        const userId = (req.user as { id?: number } | undefined)?.id;
+        if (!userId) {
+          return res.status(401).json({ success: false, message: 'Authentication required' });
+        }
+        this.dbConnection!.getPool().execute(
+          `SELECT 1
+           FROM um_user_roles ur
+           INNER JOIN um_permissions p ON p.um_roles_id = ur.role_id
+           WHERE ur.user_id = ? AND p.name = ?
+           LIMIT 1`,
+          [userId, matchingApi.requiredPermission]
+        ).then(([rows]) => {
+          if ((rows as unknown[]).length === 0) {
+            return res.status(403).json({ success: false, message: 'Permission denied' });
+          }
+          next();
+        }).catch(next);
+      });
+    });
     this.app.use('/api', mysqlApiConfig);
     return mysqlApiConfig;
   }

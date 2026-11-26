@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/app.ts",
     "build": "node build.js",
+    "build:pack": "node build.js --pack",
     "start": "node dist/index.js"
   },
   "keywords": [],
