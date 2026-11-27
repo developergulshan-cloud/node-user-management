@@ -4,22 +4,31 @@ import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { createGoogleUser, findUserByEmail, findUserById } from '../models/userModel';
-import { toSafeUser } from '../types/user';
+import { GoogleOAuthConfig, toSafeUser } from '../types/user';
+
+let googleOAuthConfigured = false;
 
 export function isGoogleOAuthConfigured(): boolean {
-  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  return googleOAuthConfigured;
 }
 
-export function configureGoogleStrategy(): void {
-  const clientID = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+export function configureGoogleStrategy(config?: GoogleOAuthConfig): void {
+  // Explicit parent-app config takes precedence; environment variables remain
+  // available for standalone deployments of this service.
+  const clientID = config?.clientId || process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = config?.clientSecret || process.env.GOOGLE_CLIENT_SECRET;
+  const callbackURL = config?.callbackUrl || process.env.GOOGLE_CALLBACK_URL
+    || 'http://localhost:3000/api/auth/google/callback';
 
   if (!clientID && !clientSecret) {
+    googleOAuthConfigured = false;
     return;
   }
   if (!clientID || !clientSecret) {
     throw new Error('Both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured');
   }
+
+  googleOAuthConfigured = true;
 
   passport.use(
     'google',
@@ -27,7 +36,7 @@ export function configureGoogleStrategy(): void {
       {
         clientID,
         clientSecret,
-        callbackURL: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:3000/api/auth/google/callback',
+        callbackURL,
         scope: ['profile', 'email'],
         state: true,
         passReqToCallback: true,

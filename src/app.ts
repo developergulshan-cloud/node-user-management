@@ -11,7 +11,7 @@ import authRoutes from './routes/authRoutes';
 import dabApi from 'dynamic-api-builder-js';
 import { DabConfig, DabRouterOptions } from 'dynamic-api-builder-js';
 import cookieParser from 'cookie-parser';
-import { SessionConfig } from './types/user';
+import { GoogleOAuthConfig, SessionConfig } from './types/user';
 import { isAuthenticated } from './middleware/auth';
 // const dabAPI = require('dynamic-api-builder-js');
 const mysqlapis = require('./api-config.json');
@@ -25,12 +25,18 @@ export class AppServer {
   private sessionStore: any;
   private dbConnection?: DatabaseConnection;
   private sessionConfig: SessionConfig;
+  private googleOAuthConfig?: GoogleOAuthConfig;
 
-  constructor(private databaseConfig?: DatabaseConfig, sessionConfig?: SessionConfig) {
+  constructor(
+    private databaseConfig?: DatabaseConfig,
+    sessionConfig?: SessionConfig,
+    googleOAuthConfig?: GoogleOAuthConfig
+  ) {
     this.app = express();
     this.port = 3000;
     this.isProd = false;
     this.sessionConfig = sessionConfig || {};
+    this.googleOAuthConfig = googleOAuthConfig;
     // DB and session store initialization is done in `init()`
   }
 
@@ -42,7 +48,7 @@ export class AppServer {
 
     // Initialize user model with the same DB pool
     initUserModel(this.dbConnection.getPool());
-    configureGoogleStrategy();
+    configureGoogleStrategy(this.googleOAuthConfig);
 
     this.configureMiddleware();
     this.configureRoutes();

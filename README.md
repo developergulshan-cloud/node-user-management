@@ -96,6 +96,10 @@ strong secret before deploying.
 4. Restart the server. Google login is disabled when both client credentials
    are absent; if only one is set, startup fails with a configuration error.
 
+If this package is embedded in a parent Node.js application, pass those values
+as the third `createApp()` argument instead of storing them in this package's
+`.env`. See [Google OAuth from a parent app](docs/POST_PACKAGING_USER_MANAGEMENT.md#pass-google-oauth-config-from-the-parent-app).
+
 ## API endpoints
 
 All authentication endpoints are prefixed with `/api/auth`.
@@ -338,13 +342,15 @@ database with a migration before deploying if its tables do not match the ERD.
 |---|---|
 | `npm install` | Install dependencies. |
 | `npm run dev` | Run `src/app.ts` with `ts-node-dev` and restart on changes. |
-| `npm run build` | Bundle `src/app.ts` to `dist/app.js` with esbuild. |
-| `npm start` | Currently configured to run `dist/index.js`. |
+| `npm run build` | Bundle the package entry point to `dist/index.js` and write `dist/index.d.ts`. |
+| `npm run build:pack` | Build the distributable package, including its package manifest. |
+| `npm start` | Run `dist/index.js`; build first with `npm run build`. |
 
-**Build/start note:** `build.js` currently emits `dist/app.js`, while the
-`start` script and the `main` field in `package.json` point to `dist/index.js`.
-As a result, `npm start` will not run the bundle produced by `npm run build`
-unless those paths are aligned.
+To install the distributable in another Node.js project, build it with
+`npm run build:pack` and create a tarball with `npm pack ./dist`. See
+[Implementing user management after packaging](docs/POST_PACKAGING_USER_MANAGEMENT.md)
+for the current package capabilities, recommended admin routes, authorization,
+and release workflow.
 
 ## Dynamic API configuration
 

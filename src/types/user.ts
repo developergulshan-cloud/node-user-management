@@ -31,6 +31,12 @@ export interface SessionConfig {
   };
 }
 
+export interface GoogleOAuthConfig {
+  clientId: string;
+  clientSecret: string;
+  callbackUrl?: string;
+}
+
 export function toSafeUser(user: UmUser): SafeUser {
   return {
     id: user.id,

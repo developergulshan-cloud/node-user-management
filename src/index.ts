@@ -4,7 +4,7 @@ import * as authMiddleware from './middleware/auth';
 import { ensureAuthenticated } from './middleware/ensureAuthenticated';
 import { SessionStore } from './config/session';
 import { DatabaseConfig, DatabaseConnection } from './config/db';
-import type { SessionConfig } from './types/user';
+import type { GoogleOAuthConfig, SessionConfig } from './types/user';
 import {
   isAuthenticated,
   isNotAuthenticated,
@@ -36,8 +36,12 @@ export { AppServer, authRoutes, authMiddleware, ensureAuthenticated, SessionStor
 export * from './middleware/auth';
 export * from './types/user';
 
-export async function createApp(databaseConfig: DatabaseConfig, sessionConfig?: SessionConfig) {
-  const server = new AppServer(databaseConfig, sessionConfig);
+export async function createApp(
+  databaseConfig: DatabaseConfig,
+  sessionConfig?: SessionConfig,
+  googleOAuthConfig?: GoogleOAuthConfig
+) {
+  const server = new AppServer(databaseConfig, sessionConfig, googleOAuthConfig);
   await server.init();
   return server.app;
 }

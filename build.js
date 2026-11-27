@@ -28,14 +28,15 @@ async function main() {
   // Keep the public declaration surface in one file, matching the JS bundle.
   // Runtime implementation details remain private to index.js.
   const declarations = `import type { RequestHandler, Router } from 'express';
-\n+export interface UmUser { id: number; email: string; password: string; name: string | null; attrs: Record<string, unknown> | null; is_active: number | null; reset_token: string | null; reset_token_expiry: Date | null; created_at: Date | null; updated_at: Date | null; }
+\nexport interface UmUser { id: number; email: string; password: string; name: string | null; attrs: Record<string, unknown> | null; is_active: number | null; reset_token: string | null; reset_token_expiry: Date | null; created_at: Date | null; updated_at: Date | null; }
 export interface SafeUser { id: number; email: string; name: string | null; }
 export interface SessionConfig { name?: string; secret?: string; resave?: boolean; saveUninitialized?: boolean; cookie?: { httpOnly?: boolean; secure?: boolean; maxAge?: number; sameSite?: 'strict' | 'lax' | 'none'; }; }
+export interface GoogleOAuthConfig { clientId: string; clientSecret: string; callbackUrl?: string; }
 export interface DatabaseConfig { host?: string; port?: number; user?: string; password?: string; database?: string; waitForConnections?: boolean; connectionLimit?: number; queueLimit?: number; }
 export declare class DatabaseConnection { constructor(config: DatabaseConfig); initialize(): Promise<void>; getPool(): unknown; query<T = unknown>(sql: string, params?: unknown[]): Promise<T>; close(): Promise<void>; }
 export declare class SessionStore { store: unknown; constructor(dbPool: unknown); getStore(): unknown; }
-export declare class AppServer { app: import('express').Application; port: string | number; constructor(databaseConfig?: DatabaseConfig, sessionConfig?: SessionConfig); init(): Promise<void>; listen(callback?: () => void): void; }
-export declare function createApp(databaseConfig: DatabaseConfig, sessionConfig?: SessionConfig): Promise<import('express').Application>;
+export declare class AppServer { app: import('express').Application; port: string | number; constructor(databaseConfig?: DatabaseConfig, sessionConfig?: SessionConfig, googleOAuthConfig?: GoogleOAuthConfig); init(): Promise<void>; listen(callback?: () => void): void; }
+export declare function createApp(databaseConfig: DatabaseConfig, sessionConfig?: SessionConfig, googleOAuthConfig?: GoogleOAuthConfig): Promise<import('express').Application>;
 export declare const authRoutes: Router;
 export declare const authMiddleware: Record<string, unknown>;
 export declare function ensureAuthenticated(req: unknown, res: unknown, next: (error?: unknown) => void): void;
